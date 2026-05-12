@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1RM Calculator — Squat · Bench · Deadlift</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0c0c0e;
+    --bg2: #141418;
+    --bg3: #1c1c22;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.12);
+    --amber-mid: rgba(245,166,35,0.3);
+    --text: #f0ede8;
+    --text2: #8a8790;
+    --text3: #4a4850;
+    --squat: #4fc3f7;
+    --bench: #ef9a9a;
+    --dead: #a5d6a7;
+    --squat-dim: rgba(79,195,247,0.1);
+    --bench-dim: rgba(239,154,154,0.1);
+    --dead-dim: rgba(165,214,167,0.1);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE TEXTURE ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+
+  /* ── HEADER ── */
+  header {
+    padding: 56px 0 48px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 48px;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .header-left {}
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: var(--amber);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: clamp(44px, 7vw, 72px);
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -1px;
+    text-transform: uppercase;
+  }
+
+  h1 span { color: var(--amber); }
+
+  .sub {
+    margin-top: 14px;
+    font-size: 14px;
+    color: var(--text2);
+    max-width: 420px;
+    line-height: 1.6;
+  }
+
+  /* ── UNIT TOGGLE ── */
+  .unit-toggle {
+    display: flex;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    align-self: flex-end;
+  }
+
+  .unit-toggle button {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 10px 22px;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .unit-toggle button.active {
+    background: var(--amber);
+    color: #0c0c0e;
+  }
+
+  /* ── LIFT CARDS ── */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+  }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .card:hover { border-color: var(--border2); }
+
+  .card-header {
+    padding: 22px 24px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .lift-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .squat-icon { background: var(--squat-dim); color: var(--squat); }
+  .bench-icon { background: var(--bench-dim); color: var(--bench); }
+  .dead-icon  { background: var(--dead-dim);  color: var(--dead);  }
+
+  .lift-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .card-body { padding: 24px; }
+
+  /* ── INPUTS ── */
+  .field { margin-bottom: 20px; }
+
+  .field label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 8px;
+  }
+
+  .field input[type="number"],
+  .field select {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 600;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .field input[type="number"]:focus,
+  .field select:focus { border-color: var(--amber); }
+
+  .field input[type="number"]::-webkit-inner-spin-button { display: none; }
+
+  .field select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a8790' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+    cursor: pointer;
+  }
+
+  .field select option { background: #1c1c22; }
+
+  /* ── RPE SLIDER ── */
+  .rpe-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .rpe-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--amber);
+    min-width: 38px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--bg3);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--amber);
+    border: 3px solid var(--bg);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  .rpe-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--text3);
+    letter-spacing: 0.05em;
+  }
+
+  .rpe-desc {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.4;
+    min-height: 34px;
+    padding: 8px 12px;
+    background: var(--bg3);
+    border-radius: 6px;
+    border-left: 2px solid var(--amber);
+  }
+
+  /* ── RESULT ── */
+  .result-panel {
+    background: var(--bg3);
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 24px;
+    border: 1px solid var(--border);
+  }
+
+  .result-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+
+  .result-1rm {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -1px;
+  }
+
+  .result-unit {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text2);
+    margin-left: 4px;
+  }
+
+  .method-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--amber-dim);
+    color: var(--amber);
+    margin-top: 6px;
+  }
+
+  .pct-table {
+    margin-top: 18px;
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .pct-table th {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    font-weight: 400;
+    padding: 0 0 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .pct-table th:last-child { text-align: right; }
+
+  .pct-table td {
+    font-size: 13px;
+    color: var(--text2);
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-family: 'Barlow', sans-serif;
+  }
+
+  .pct-table td:last-child {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    text-align: right;
+  }
+
+  .pct-table tr:last-child td { border-bottom: none; }
+
+  /* ── FORMULA INFO ── */
+  .info-section {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-top: 48px;
+    padding-top: 40px;
+    border-top: 1px solid var(--border);
+  }
+
+  .info-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 24px;
+  }
+
+  .info-card h3 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--amber);
+    margin-bottom: 12px;
+  }
+
+  .info-card p {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+
+  /* RPE Reference Table */
+  .rpe-ref {
+    margin-top: 48px;
+    padding-top: 40px;
+    border-top: 1px solid var(--border);
+  }
+
+  .section-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 6px;
+  }
+
+  .section-sub {
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 24px;
+  }
+
+  .ref-table-wrap { overflow-x: auto; }
+
+  .ref-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    min-width: 600px;
+  }
+
+  .ref-table th {
+    background: var(--bg3);
+    color: var(--text2);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 10px 12px;
+    text-align: center;
+    border: 1px solid var(--border);
+    font-weight: 400;
+  }
+
+  .ref-table th:first-child { text-align: left; color: var(--amber); }
+
+  .ref-table td {
+    padding: 9px 12px;
+    text-align: center;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    transition: background 0.1s;
+  }
+
+  .ref-table td:first-child {
+    font-weight: 600;
+    color: var(--amber);
+    text-align: left;
+    background: var(--bg3);
+  }
+
+  .ref-table tr:hover td { background: var(--bg3); }
+  .ref-table tr:hover td:first-child { background: var(--amber-dim); }
+
+  /* ── FOOTER ── */
+  footer {
+    margin-top: 64px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .card { animation: fadeUp 0.4s ease both; }
+  .card:nth-child(1) { animation-delay: 0.05s; }
+  .card:nth-child(2) { animation-delay: 0.12s; }
+  .card:nth-child(3) { animation-delay: 0.19s; }
+
+  .result-1rm {
+    transition: color 0.3s;
+  }
+
+  .highlight-squat { color: var(--squat); }
+  .highlight-bench { color: var(--bench); }
+  .highlight-dead  { color: var(--dead);  }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 40px; }
+    .cards { grid-template-columns: 1fr; }
+    footer { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="header-left">
+      <div class="eyebrow">// powerlifting calculator v2.0</div>
+      <h1>One Rep<br><span>Max</span></h1>
+      <p class="sub">Tính 1RM chuẩn xác dựa trên bảng RPE của Mike Tuchscherer (RTS) — phương pháp được các powerlifter chuyên nghiệp tin dùng.</p>
+    </div>
+    <div class="unit-toggle">
+      <button class="active" onclick="setUnit('kg')" id="btn-kg">KG</button>
+      <button onclick="setUnit('lbs')" id="btn-lbs">LBS</button>
+    </div>
+  </header>
+
+  <div class="cards">
+    <!-- SQUAT -->
+    <div class="card">
+      <div class="card-header">
+        <div class="lift-icon squat-icon">🏋️</div>
+        <div>
+          <div class="lift-name">Squat</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label>Khối lượng (<span class="unit-lbl">kg</span>)</label>
+          <input type="number" id="sq-weight" value="100" min="1" max="999" step="0.5" oninput="calc('sq')">
+        </div>
+        <div class="field">
+          <label>Số lần (Reps)</label>
+          <select id="sq-reps" onchange="calc('sq')">
+            <option value="1">1 rep</option>
+            <option value="2">2 reps</option>
+            <option value="3" selected>3 reps</option>
+            <option value="4">4 reps</option>
+            <option value="5">5 reps</option>
+            <option value="6">6 reps</option>
+            <option value="7">7 reps</option>
+            <option value="8">8 reps</option>
+            <option value="9">9 reps</option>
+            <option value="10">10 reps</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>RPE (Rate of Perceived Exertion)</label>
+          <div class="rpe-row">
+            <input type="range" id="sq-rpe" min="6" max="10" step="0.5" value="8" oninput="calc('sq')">
+            <span class="rpe-val" id="sq-rpe-val">8</span>
+          </div>
+          <div class="rpe-labels">
+            <span>6</span><span>6.5</span><span>7</span><span>7.5</span><span>8</span><span>8.5</span><span>9</span><span>9.5</span><span>10</span>
+          </div>
+          <div class="rpe-desc" id="sq-rpe-desc">Còn 2 reps — chắc chắn làm được thêm 2 lần nữa</div>
+        </div>
+        <div class="result-panel">
+          <div class="result-label">Estimated 1RM</div>
+          <div>
+            <span class="result-1rm highlight-squat" id="sq-result">—</span>
+            <span class="result-unit unit-lbl">kg</span>
+          </div>
+          <div class="method-badge">RPE Table · Tuchscherer RTS</div>
+          <table class="pct-table" id="sq-pct-table">
+            <tr><th>Mục tiêu</th><th>% 1RM</th><th>Khối lượng</th></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- BENCH PRESS -->
+    <div class="card">
+      <div class="card-header">
+        <div class="lift-icon bench-icon">💪</div>
+        <div>
+          <div class="lift-name">Bench Press</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label>Khối lượng (<span class="unit-lbl">kg</span>)</label>
+          <input type="number" id="bp-weight" value="80" min="1" max="999" step="0.5" oninput="calc('bp')">
+        </div>
+        <div class="field">
+          <label>Số lần (Reps)</label>
+          <select id="bp-reps" onchange="calc('bp')">
+            <option value="1">1 rep</option>
+            <option value="2">2 reps</option>
+            <option value="3" selected>3 reps</option>
+            <option value="4">4 reps</option>
+            <option value="5">5 reps</option>
+            <option value="6">6 reps</option>
+            <option value="7">7 reps</option>
+            <option value="8">8 reps</option>
+            <option value="9">9 reps</option>
+            <option value="10">10 reps</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>RPE (Rate of Perceived Exertion)</label>
+          <div class="rpe-row">
+            <input type="range" id="bp-rpe" min="6" max="10" step="0.5" value="8" oninput="calc('bp')">
+            <span class="rpe-val" id="bp-rpe-val">8</span>
+          </div>
+          <div class="rpe-labels">
+            <span>6</span><span>6.5</span><span>7</span><span>7.5</span><span>8</span><span>8.5</span><span>9</span><span>9.5</span><span>10</span>
+          </div>
+          <div class="rpe-desc" id="bp-rpe-desc">Còn 2 reps — chắc chắn làm được thêm 2 lần nữa</div>
+        </div>
+        <div class="result-panel">
+          <div class="result-label">Estimated 1RM</div>
+          <div>
+            <span class="result-1rm highlight-bench" id="bp-result">—</span>
+            <span class="result-unit unit-lbl">kg</span>
+          </div>
+          <div class="method-badge">RPE Table · Tuchscherer RTS</div>
+          <table class="pct-table" id="bp-pct-table">
+            <tr><th>Mục tiêu</th><th>% 1RM</th><th>Khối lượng</th></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEADLIFT -->
+    <div class="card">
+      <div class="card-header">
+        <div class="lift-icon dead-icon">🔥</div>
+        <div>
+          <div class="lift-name">Deadlift</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label>Khối lượng (<span class="unit-lbl">kg</span>)</label>
+          <input type="number" id="dl-weight" value="140" min="1" max="999" step="0.5" oninput="calc('dl')">
+        </div>
+        <div class="field">
+          <label>Số lần (Reps)</label>
+          <select id="dl-reps" onchange="calc('dl')">
+            <option value="1">1 rep</option>
+            <option value="2">2 reps</option>
+            <option value="3" selected>3 reps</option>
+            <option value="4">4 reps</option>
+            <option value="5">5 reps</option>
+            <option value="6">6 reps</option>
+            <option value="7">7 reps</option>
+            <option value="8">8 reps</option>
+            <option value="9">9 reps</option>
+            <option value="10">10 reps</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>RPE (Rate of Perceived Exertion)</label>
+          <div class="rpe-row">
+            <input type="range" id="dl-rpe" min="6" max="10" step="0.5" value="8" oninput="calc('dl')">
+            <span class="rpe-val" id="dl-rpe-val">8</span>
+          </div>
+          <div class="rpe-labels">
+            <span>6</span><span>6.5</span><span>7</span><span>7.5</span><span>8</span><span>8.5</span><span>9</span><span>9.5</span><span>10</span>
+          </div>
+          <div class="rpe-desc" id="dl-rpe-desc">Còn 2 reps — chắc chắn làm được thêm 2 lần nữa</div>
+        </div>
+        <div class="result-panel">
+          <div class="result-label">Estimated 1RM</div>
+          <div>
+            <span class="result-1rm highlight-dead" id="dl-result">—</span>
+            <span class="result-unit unit-lbl">kg</span>
+          </div>
+          <div class="method-badge">RPE Table · Tuchscherer RTS</div>
+          <table class="pct-table" id="dl-pct-table">
+            <tr><th>Mục tiêu</th><th>% 1RM</th><th>Khối lượng</th></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INFO SECTION -->
+  <div class="info-section">
+    <div class="info-card">
+      <h3>RPE là gì?</h3>
+      <p>Rate of Perceived Exertion — thang đo mức độ gắng sức từ 1–10. Trong powerlifting, RPE 10 nghĩa là bạn dùng hết sức, RPE 8 nghĩa là còn 2 reps trong bình, RPE 6 còn 4 reps.</p>
+    </div>
+    <div class="info-card">
+      <h3>Phương pháp tính</h3>
+      <p>Sử dụng bảng RPE chuẩn của Mike Tuchscherer (RTS). Công thức: <strong>1RM = Tạ ÷ (%/100)</strong>. Ví dụ: 100kg × 3 reps @ RPE 8 → tương đương 86.3% 1RM → 1RM ≈ 116kg.</p>
+    </div>
+    <div class="info-card">
+      <h3>Độ chính xác</h3>
+      <p>Phương pháp RPE Table chính xác hơn các công thức Epley/Brzycki vì tính đến mức độ gắng sức thực tế. Tuy nhiên, kết quả cần kết hợp với test thực tế để xác nhận.</p>
+    </div>
+  </div>
+
+  <!-- RPE REFERENCE TABLE -->
+  <div class="rpe-ref">
+    <div class="section-title">Bảng RPE · Tuchscherer RTS</div>
+    <p class="section-sub">% khối lượng so với 1RM · Hàng = RPE · Cột = Số reps</p>
+    <div class="ref-table-wrap">
+      <table class="ref-table" id="rpe-ref-table"></table>
+    </div>
+  </div>
+
+  <footer>
+    <span>// 1RM Calculator · RPE Method · Tuchscherer RTS System</span>
+    <span>SQUAT · BENCH PRESS · DEADLIFT</span>
+  </footer>
+
+</div>
+
+<script>
+  // ── RPE TABLE (Tuchscherer RTS) ──
+  // Rows: RPE 10 → 6 (step -0.5)
+  // Cols: 1 rep → 10 reps
+  const RPE_TABLE = {
+    10:  [100,   95.5,  92.2,  89.2,  86.3,  83.7,  81.1,  78.6,  76.2,  73.9],
+    9.5: [97.8,  93.9,  90.7,  87.8,  85.0,  82.4,  79.9,  77.4,  75.1,  72.3],
+    9:   [95.5,  92.2,  89.2,  86.3,  83.7,  81.1,  78.6,  76.2,  73.9,  70.7],
+    8.5: [93.9,  90.7,  87.8,  85.0,  82.4,  79.9,  77.4,  75.1,  72.3,  69.4],
+    8:   [92.2,  89.2,  86.3,  83.7,  81.1,  78.6,  76.2,  73.9,  70.7,  68.0],
+    7.5: [90.7,  87.8,  85.0,  82.4,  79.9,  77.4,  75.1,  72.3,  69.4,  66.7],
+    7:   [89.2,  86.3,  83.7,  81.1,  78.6,  76.2,  73.9,  70.7,  68.0,  65.3],
+    6.5: [87.8,  85.0,  82.4,  79.9,  77.4,  75.1,  72.3,  69.4,  66.7,  64.0],
+    6:   [86.3,  83.7,  81.1,  78.6,  76.2,  73.9,  70.7,  68.0,  65.3,  62.6],
+  };
+
+  const RPE_DESCS = {
+    10:  'Tối đa — không còn rep nào nữa',
+    9.5: 'Gần tối đa — có thể còn ½ rep',
+    9:   'Còn 1 rep — rất gắng sức',
+    8.5: 'Còn 1–2 reps — chắc chắn còn 1, có thể còn 2',
+    8:   'Còn 2 reps — chắc chắn làm được thêm 2 lần nữa',
+    7.5: 'Còn 2–3 reps — gắng sức vừa phải',
+    7:   'Còn 3 reps — còn thoải mái',
+    6.5: 'Còn 3–4 reps — nhẹ nhàng',
+    6:   'Còn 4 reps — warmup / kỹ thuật',
+  };
+
+  const PCT_ROWS = [
+    { label: '1RM (Max)',  pct: 100 },
+    { label: '3 reps',    pct: 92.2 },
+    { label: '5 reps',    pct: 86.3 },
+    { label: '8 reps',    pct: 78.6 },
+    { label: '10 reps',   pct: 73.9 },
+  ];
+
+  let unit = 'kg';
+
+  function getORM(weight, reps, rpe) {
+    const row = RPE_TABLE[rpe];
+    if (!row) return null;
+    const idx = reps - 1;
+    if (idx < 0 || idx > 9) return null;
+    const pct = row[idx];
+    return weight / (pct / 100);
+  }
+
+  function fmt(v) {
+    return v.toFixed(1);
+  }
+
+  function calc(lift) {
+    const w = parseFloat(document.getElementById(lift + '-weight').value) || 0;
+    const r = parseInt(document.getElementById(lift + '-reps').value);
+    const rpe = parseFloat(document.getElementById(lift + '-rpe').value);
+
+    document.getElementById(lift + '-rpe-val').textContent = rpe;
+    document.getElementById(lift + '-rpe-desc').textContent = RPE_DESCS[rpe] || '';
+
+    if (!w || w <= 0) {
+      document.getElementById(lift + '-result').textContent = '—';
+      return;
+    }
+
+    const orm = getORM(w, r, rpe);
+    if (!orm) return;
+
+    document.getElementById(lift + '-result').textContent = fmt(orm);
+
+    // Build percentage breakdown table
+    const tbl = document.getElementById(lift + '-pct-table');
+    tbl.innerHTML = '<tr><th>Mục tiêu</th><th>% 1RM</th><th>Khối lượng</th></tr>';
+    PCT_ROWS.forEach(row => {
+      const kg = orm * (row.pct / 100);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${row.label}</td><td>${row.pct}%</td><td>${fmt(kg)} <small style="color:var(--text3)">${unit}</small></td>`;
+      tbl.appendChild(tr);
+    });
+  }
+
+  function setUnit(u) {
+    const KG_TO_LBS = 2.20462;
+    const LBS_TO_KG = 1 / KG_TO_LBS;
+
+    const lifts = ['sq', 'bp', 'dl'];
+    lifts.forEach(lift => {
+      const inp = document.getElementById(lift + '-weight');
+      let val = parseFloat(inp.value) || 0;
+      if (u === 'lbs' && unit === 'kg') val = +(val * KG_TO_LBS).toFixed(1);
+      if (u === 'kg'  && unit === 'lbs') val = +(val * LBS_TO_KG).toFixed(1);
+      inp.value = val;
+    });
+
+    unit = u;
+    document.getElementById('btn-kg').classList.toggle('active', u === 'kg');
+    document.getElementById('btn-lbs').classList.toggle('active', u === 'lbs');
+    document.querySelectorAll('.unit-lbl').forEach(el => el.textContent = u);
+
+    lifts.forEach(lift => calc(lift));
+  }
+
+  // Build Reference Table
+  function buildRefTable() {
+    const tbl = document.getElementById('rpe-ref-table');
+    const rpes = [10, 9.5, 9, 8.5, 8, 7.5, 7, 6.5, 6];
+
+    // Header
+    let head = '<thead><tr><th>RPE \\ Reps</th>';
+    for (let r = 1; r <= 10; r++) head += `<th>${r}</th>`;
+    head += '</tr></thead>';
+
+    let body = '<tbody>';
+    rpes.forEach(rpe => {
+      body += `<tr><td>RPE ${rpe}</td>`;
+      const row = RPE_TABLE[rpe];
+      row.forEach(pct => {
+        body += `<td>${pct}%</td>`;
+      });
+      body += '</tr>';
+    });
+    body += '</tbody>';
+    tbl.innerHTML = head + body;
+  }
+
+  // Initialize
+  buildRefTable();
+  ['sq', 'bp', 'dl'].forEach(l => calc(l));
+</script>
+</body>
+</html>
